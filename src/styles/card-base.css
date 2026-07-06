@@ -1,0 +1,267 @@
+/*
+  Card scaffolding — ported from simeydotme/pokemon-cards-css
+  (css/cards/base.css + css/cards.css in the reference directory),
+  adapted for the Vue component:
+    - interaction variables have rest-state defaults here; JS overrides them
+    - ease-back uses CSS transitions on the non-.interacting state
+    - focus (.active) translate/scale animates on .card__translater
+*/
+
+:root {
+  /* all four scans are 600x825 */
+  --card-aspect: 0.7273;
+  --card-radius: 4.55% / 3.5%;
+  --card-edge: hsl(47, 100%, 78%);
+  --card-glow: hsl(175, 100%, 90%);
+
+  --sunpillar-1: hsl(2, 100%, 73%);
+  --sunpillar-2: hsl(53, 100%, 69%);
+  --sunpillar-3: hsl(93, 100%, 69%);
+  --sunpillar-4: hsl(176, 100%, 76%);
+  --sunpillar-5: hsl(228, 100%, 74%);
+  --sunpillar-6: hsl(283, 100%, 73%);
+
+  --sunpillar-clr-1: var(--sunpillar-1);
+  --sunpillar-clr-2: var(--sunpillar-2);
+  --sunpillar-clr-3: var(--sunpillar-3);
+  --sunpillar-clr-4: var(--sunpillar-4);
+  --sunpillar-clr-5: var(--sunpillar-5);
+  --sunpillar-clr-6: var(--sunpillar-6);
+}
+
+.card {
+  /* foil/texture resources */
+  --grain: url("/img/grain.webp");
+  --glitter: url("/img/glitter.png");
+  --glittersize: 25%;
+
+  --space: 5%;
+  --angle: 133deg;
+  --imgsize: cover;
+
+  /* holo clip windows — overridable per card */
+  --clip: inset(9.85% 8% 52.85% 8%);
+  --clip-borders: inset(2.8% 4% round 2.55% / 1.5%);
+
+  /* interaction variables: rest state (JS drives these) */
+  --pointer-x: 50%;
+  --pointer-y: 50%;
+  --pointer-from-center: 0;
+  --pointer-from-top: 0.5;
+  --pointer-from-left: 0.5;
+  --background-x: 50%;
+  --background-y: 50%;
+  --rotate-x: 0deg;
+  --rotate-y: 0deg;
+  --card-scale: 1;
+  --card-opacity: 0;
+  --translate-x: 0px;
+  --translate-y: 0px;
+
+  /* NOTE: no transform/preserve-3d here — the only 3D context is the
+     perspective on .card__translater. Extra preserve-3d/translateZ layers
+     (as in the reference CSS) break mix-blend-mode rendering in Firefox
+     and mask-image rendering in Safari. Layer order uses z-index instead. */
+  pointer-events: none;
+  z-index: calc(var(--card-scale) * 2);
+  will-change: transform, visibility, z-index;
+}
+
+.card,
+.card * {
+  /* outline is a little trick to anti-alias */
+  outline: 1px solid transparent;
+}
+
+.card.interacting {
+  z-index: calc(var(--card-scale) * 120);
+}
+
+/* stay above the backdrop while focused, and above neighbours on the way back */
+.card.active,
+.card.returning {
+  z-index: 140;
+}
+
+/* ease back to rest when the pointer leaves */
+.card:not(.interacting) .card__rotator {
+  transition: transform 0.55s ease, box-shadow 0.4s ease;
+}
+.card:not(.interacting) .card__shine,
+.card:not(.interacting) .card__shine:before,
+.card:not(.interacting) .card__shine:after,
+.card:not(.interacting) .card__glare {
+  transition:
+    opacity 0.45s ease,
+    background-position 0.55s ease,
+    filter 0.45s ease;
+}
+
+.card,
+.card__rotator {
+  aspect-ratio: var(--card-aspect);
+  border-radius: var(--card-radius);
+}
+
+.card.active .card__translater,
+.card.active .card__rotator {
+  /* prevent pinch/double-tap zooms on the focused card */
+  touch-action: none;
+}
+
+.card__translater,
+.card__rotator {
+  display: grid;
+  will-change: transform, box-shadow;
+  transform-origin: center;
+}
+
+.card__translater {
+  perspective: 600px;
+}
+
+.card__translater {
+  width: auto;
+  position: relative;
+  /* keep the focused card in front on the z-axis */
+  --translate-z: calc(var(--card-scale) * 150px + 0.01px);
+  transform: translate3d(var(--translate-x), var(--translate-y), var(--translate-z))
+    scale(var(--card-scale));
+  /* focus view fly-in/out */
+  transition: transform 0.55s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.card__rotator {
+  transform: rotateY(var(--rotate-x)) rotateX(var(--rotate-y));
+  pointer-events: auto;
+}
+
+button.card__rotator {
+  border: none;
+  background: transparent;
+  padding: 0;
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+}
+
+.card__rotator {
+  transition: box-shadow 0.4s ease;
+  box-shadow:
+    0 0 3px -1px transparent,
+    0 0 2px 1px transparent,
+    0 0 5px 0px transparent,
+    0px 10px 20px -5px black,
+    0 2px 15px -5px black,
+    0 0 20px 0px transparent;
+}
+
+.card.active .card__rotator,
+.card__rotator:focus-visible {
+  box-shadow:
+    0 0 3px -1px white,
+    0 0 3px 1px var(--card-edge),
+    0 0 12px 2px var(--card-glow),
+    0px 10px 20px -5px black,
+    0 0 40px -30px var(--card-glow),
+    0 0 50px -20px var(--card-glow);
+}
+
+.card__rotator > * {
+  width: 100%;
+  display: grid;
+  grid-area: 1/1;
+  aspect-ratio: var(--card-aspect);
+  border-radius: var(--card-radius);
+  image-rendering: optimizeQuality;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.card__front {
+  height: auto;
+}
+
+/*
+  Shine & glare defaults — the per-rarity stylesheets override these.
+*/
+
+.card__shine {
+  display: grid;
+  overflow: hidden;
+  z-index: 3;
+
+  background: transparent;
+  background-size: cover;
+  background-position: center;
+
+  filter: brightness(0.85) contrast(2.75) saturate(0.65);
+  mix-blend-mode: color-dodge;
+
+  opacity: var(--card-opacity);
+
+  will-change: transform, opacity, background-image, background-size,
+    background-position, background-blend-mode, filter;
+}
+
+.card__shine:before,
+.card__shine:after {
+  --sunpillar-clr-1: var(--sunpillar-5);
+  --sunpillar-clr-2: var(--sunpillar-6);
+  --sunpillar-clr-3: var(--sunpillar-1);
+  --sunpillar-clr-4: var(--sunpillar-2);
+  --sunpillar-clr-5: var(--sunpillar-3);
+  --sunpillar-clr-6: var(--sunpillar-4);
+
+  grid-area: 1/1;
+  z-index: 1;
+  border-radius: var(--card-radius);
+}
+
+.card__shine:after {
+  --sunpillar-clr-1: var(--sunpillar-6);
+  --sunpillar-clr-2: var(--sunpillar-1);
+  --sunpillar-clr-3: var(--sunpillar-2);
+  --sunpillar-clr-4: var(--sunpillar-3);
+  --sunpillar-clr-5: var(--sunpillar-4);
+  --sunpillar-clr-6: var(--sunpillar-5);
+
+  z-index: 2;
+}
+
+.card__glare {
+  z-index: 4;
+  overflow: hidden;
+
+  background-image: radial-gradient(
+    farthest-corner circle at var(--pointer-x) var(--pointer-y),
+    hsla(0, 0%, 100%, 0.8) 10%,
+    hsla(0, 0%, 100%, 0.65) 20%,
+    hsla(0, 0%, 0%, 0.5) 90%
+  );
+
+  opacity: var(--card-opacity);
+  mix-blend-mode: overlay;
+
+  will-change: transform, opacity, background-image, background-size,
+    background-position, background-blend-mode, filter;
+}
+
+/*
+  Masking / clip plumbing
+*/
+
+.card.masked .card__shine,
+.card.masked .card__shine:before,
+.card.masked .card__shine:after {
+  mask-image: var(--mask);
+  mask-size: cover;
+  mask-position: center center;
+  -webkit-mask-image: var(--mask);
+  -webkit-mask-size: cover;
+  -webkit-mask-position: center center;
+}
+
+.card[data-rarity="rare holo cosmos"] .card__glare:after {
+  clip-path: var(--clip);
+}
